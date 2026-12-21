@@ -1,0 +1,13 @@
+{
+  "versi": "1.0",
+  "mag_lengkap": 4.5,
+  "zaliapin": {
+    "b": 1.0,
+    "df": 1.6,
+    "q": 0.5,
+    "jarak_min_km": 0.1,
+    "log_eta0_bawaan": -5.0,
+    "batas_jarak": {"faktor_rupture": 1.5, "min_km": 100}
+  },
+  "gardner_knopoff": {"varian": "Gardner-Knopoff 1974 (rumus van Stiphout dkk. 2012)"}
+}

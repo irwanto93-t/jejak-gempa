@@ -1,0 +1,5 @@
+{"type":"FeatureCollection","features":[
+{"type":"Feature","id":"us7000abcd","properties":{"mag":5.4,"magType":"mww","time":1767236403000,"updated":1767240000000,"place":"Banda Sea","status":"reviewed","type":"earthquake"},"geometry":{"type":"Point","coordinates":[128.62,-3.18,15.0]}},
+{"type":"Feature","id":"us7000ef01","properties":{"mag":4.9,"magType":"mb","time":1767400000000,"updated":1767400000000,"place":"Mindanao","status":"reviewed","type":"earthquake"},"geometry":{"type":"Point","coordinates":[126.5,7.5,40.0]}},
+{"type":"Feature","id":"us7000ex","properties":{"mag":4.7,"magType":"mb","time":1767400000000,"type":"quarry blast"},"geometry":{"type":"Point","coordinates":[110,-7,0]}}
+]}

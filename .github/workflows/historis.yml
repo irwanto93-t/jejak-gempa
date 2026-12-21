@@ -1,0 +1,37 @@
+name: Isi arsip historis USGS
+
+on:
+  workflow_dispatch:
+    inputs:
+      mulai:
+        description: "Tanggal mulai (YYYY-MM-DD)"
+        default: "1973-01-01"
+      akhir:
+        description: "Tanggal akhir (kosong = sekarang)"
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: perbarui-gempa
+  cancel-in-progress: false
+
+jobs:
+  historis:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python run.py ambil-historis "${{ inputs.mulai }}" ${{ inputs.akhir }}
+      - name: Simpan arsip
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          git diff --cached --quiet || git commit -m "data: arsip historis USGS ${{ inputs.mulai }}"
+          git pull --rebase -X theirs origin main && git push

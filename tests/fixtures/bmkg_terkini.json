@@ -1,0 +1,5 @@
+{"Infogempa":{"gempa":[
+{"Tanggal":"01 Jan 2026","Jam":"10:00:05 WIB","DateTime":"2026-01-01T03:00:05+00:00","Coordinates":"-3.10,128.50","Lintang":"3.10 LS","Bujur":"128.50 BT","Magnitude":"5.3","Kedalaman":"12 km","Wilayah":"Pusat gempa berada di laut 20 km BaratDaya Ambon","Potensi":"Tidak berpotensi tsunami"},
+{"Tanggal":"02 Jan 2026","Jam":"08:00:00 WIB","DateTime":"2026-01-02T01:00:00+00:00","Coordinates":"2.00,96.00","Magnitude":"4.8","Kedalaman":"30 km","Wilayah":"Simeulue"},
+{"DateTime":"rusak","Coordinates":"x","Magnitude":"5"}
+]}}
