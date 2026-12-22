@@ -1,5 +1,5 @@
 {
-  "versi": "1.0",
+  "versi": "1.1",
   "mag_lengkap": 4.5,
   "zaliapin": {
     "b": 1.0,
@@ -7,7 +7,25 @@
     "q": 0.5,
     "jarak_min_km": 0.1,
     "log_eta0_bawaan": -5.0,
-    "batas_jarak": {"faktor_rupture": 1.5, "min_km": 100}
+    "batas_jarak": {
+      "faktor_rupture": 1.5,
+      "min_km": 100
+    }
   },
-  "gardner_knopoff": {"varian": "Gardner-Knopoff 1974 (rumus van Stiphout dkk. 2012)"}
+  "gardner_knopoff": {
+    "varian": "Gardner-Knopoff 1974 (rumus van Stiphout dkk. 2012)"
+  },
+  "struktur": {
+    "toleransi_slab_km": 20,
+    "antarmuka_maks_km": 60,
+    "kerak_maks_km": 40,
+    "sesar_maks_km": 20,
+    "kecualikan_jenis_sesar": [
+      "Subduction_Thrust",
+      "Spreading_Ridge"
+    ],
+    "mag_min_relasi": 6.0,
+    "jarak_tambahan_km": 200,
+    "maks_relasi_per_gempa": 10
+  }
 }

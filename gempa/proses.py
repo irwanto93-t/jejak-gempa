@@ -7,8 +7,8 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import bmkg, katalog, usgs
-from .analisis import gardner_knopoff, zaliapin
+from . import bmkg, geometri, katalog, usgs
+from .analisis import gardner_knopoff, struktur, zaliapin
 from .util import ambil_url, bulat, di_kotak, iso, muat_json, sekarang, tulis_json
 
 
@@ -63,6 +63,18 @@ def ambil_historis(config: Path, data: Path, mulai: str | None = None, selesai: 
     return {"baru": total}
 
 
+def ambil_geometri(config: Path, data: Path) -> dict:
+    """Unduh Slab2 (ScienceBase) dan sesar GEM, ubah ke format ringkas di data/geometri/."""
+    wil, _ = _konfig(config)
+    folder = data / "geometri"
+    hasil = geometri.ambil_slab2(wil["slab2"], folder / "slab2", mentah=folder / "slab2_mentah")
+    try:
+        hasil["sesar_gem"] = geometri.ambil_sesar_gem(wil["konteks"], folder / "sesar_gem.geojson")
+    except Exception as e:
+        hasil["galat"].append(f"GEM: {type(e).__name__}: {e}"[:300])
+    return hasil
+
+
 # ---------------------------------------------------------------- analisis
 
 def _wilayah(e: dict, wil: dict) -> str:
@@ -80,6 +92,14 @@ def analisis(config: Path, data: Path) -> dict:
 
     zl = zaliapin.jalankan(kat, par["zaliapin"]) if len(kat) > 1 else {"log_eta0": None, "model_campuran": None, "relasi": []}
     gk = gardner_knopoff.jalankan(kat) if kat else {"relasi": []}
+
+    # Fase 2: kelas tektonik dan struktur yang sama (jika data geometri tersedia).
+    folder_geo = data / "geometri"
+    ps = par["struktur"]
+    slab = geometri.muat_slab(folder_geo / "slab2")
+    sesar = geometri.muat_sesar(folder_geo, ps["kecualikan_jenis_sesar"])
+    info = struktur.klasifikasi(kat, slab, sesar, ps) if kat else []
+    rs = struktur.relasi_struktur(kat, info, ps) if kat else []
 
     # Pohon klaster dari tautan Zaliapin yang terklaster.
     induk_zl = {r["anak"]: r for r in zl["relasi"]}
@@ -136,6 +156,14 @@ def analisis(config: Path, data: Path) -> dict:
                 "jendela_km": bulat(r["jendela_km"], 1), "jendela_hari": bulat(r["jendela_hari"], 1),
             })
 
+    for r in rs:
+        if relevan(r):
+            relasi.append({
+                "metode": "struktur_sama", "induk": kat[r["induk"]]["id"], "anak": kat[r["anak"]]["id"],
+                "jarak_km": bulat(r["jarak_km"], 1), "selang_hari": bulat(r["selang_hari"], 3),
+                "struktur": r["struktur"], "batas_km": bulat(r["batas_km"], 1),
+            })
+
     gk_induk = {r["anak"]: kat[r["induk"]]["id"] for r in gk["relasi"]}
     terlibat = {x for r in relasi for x in (r["induk"], r["anak"])}
     gempa = []
@@ -153,6 +181,7 @@ def analisis(config: Path, data: Path) -> dict:
             "skor_zaliapin": bulat(r["skor"], 3) if r and r["terklaster"] else None,
             "induk_gk": gk_induk.get(j),
             "klaster": id_klaster.get(j),
+            **(info[j] if info else {}),
         })
 
     return {
@@ -162,6 +191,7 @@ def analisis(config: Path, data: Path) -> dict:
             "parameter": par,
             "wilayah": wil["utama"], "wilayah_konteks": wil["konteks"],
             "jumlah_gempa_dianalisis": len(kat),
+            "geometri": {"slab2": [s.zona for s in slab], "segmen_sesar": len(sesar.fitur)},
             "log_eta0": bulat(zl["log_eta0"]),
             "model_campuran": zl["model_campuran"],
             "peringatan": ("Keterkaitan di sini adalah perkiraan statistik, bukan kepastian dan bukan prediksi "

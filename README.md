@@ -24,18 +24,37 @@ BMKG (TEWS) ──┘   (arsip per tahun)      (≤30 s,   └─► Gardner-Kno
 |---|---|---|
 | 1 | Zaliapin & Ben-Zion (2013), tetangga terdekat ruang-waktu-magnitudo | ✅ |
 | 1 | Gardner & Knopoff (1974), jendela, sebagai pembanding | ✅ |
-| 2 | Kesamaan segmen: Slab2 (subduksi), PuSGeN 2017 + GEM Global Active Faults (sesar) | rencana |
+| 2 | Kelas tektonik + kesamaan struktur: Slab2 (subduksi), GEM Global Active Faults (sesar) | ✅ (PuSGeN 2017 menyusul) |
 | 3 | Transfer tegangan Coulomb (Okada 1992) untuk M ≥ 6 dengan mekanisme fokus | rencana |
 | 4 | ETAS, peluang "dipicu" per gempa (dihitung ulang mingguan) | rencana |
 | — | Peta interaktif dan halaman per klaster untuk jurnalis | rencana |
 
 **Penjaga jarak:** metode ruang-waktu tidak mengaitkan dua gempa yang terpisah lebih jauh dari `max(1,5 × panjang rupture induk, 100 km)` (panjang rupture: Wells & Coppersmith 1994). Keterkaitan jarak jauh hanya boleh lewat fase 2 atau 3.
 
+## Fase 2: kelas tektonik dan struktur yang sama
+
+Setiap gempa diberi kelas berdasarkan posisinya terhadap permukaan slab Slab2 (Hayes dkk. 2018):
+
+| Kelas | Syarat |
+|---|---|
+| `antarmuka` | di dalam zona slab, ±20 km dari permukaan slab, slab ≤ 60 km (megathrust) |
+| `intraslab` | di atau di bawah permukaan slab, bukan antarmuka |
+| `lempeng_atas` | lebih dari 20 km di atas permukaan slab |
+| `kerak` / `dalam` | di luar zona slab, ≤ 40 km / lebih dalam |
+
+Gempa `kerak`/`lempeng_atas` dikaitkan ke jejak sesar aktif terdekat (≤ 20 km). Relasi **`struktur_sama`** menghubungkan dua gempa M ≥ 6 di antarmuka zona subduksi yang sama atau di segmen sesar yang sama, bila jaraknya ≤ ½(L₁ + L₂) + 200 km. Relasi ini berarti *berbagi struktur sumber*, bukan *memicu*. Pemicuan diuji di fase Coulomb/ETAS.
+
+Zona Slab2 yang dipakai: `sum` (Sunda/Andaman), `phi`, `man`, `sul`, `cot`, `hal`, `png`, `sol`, `ryu`, `izu`.
+
+**Catatan data sesar:** GEM Global Active Faults hanya memuat sedikit sesar darat Indonesia (terutama Sesar Sumatra, tanpa nama segmen). Peta sesar PuSGeN 2017 jauh lebih lengkap. Jika Anda punya versi GIS-nya, simpan sebagai `data/geometri/sesar_pusgen.geojson` (LineString dengan properti `id`, `nama`, `jenis`) dan analisis otomatis memakainya.
+
+**Jika unduhan Slab2 gagal:** unduh manual dari ScienceBase (item `5aa1b00ee4b0b1c392e86467`), letakkan berkas `<zona>_slab2_dep_*.grd` dan `<zona>_slab2_clp_*.csv` di `data/geometri/slab2_mentah/`, lalu jalankan `python run.py ambil-geometri`.
+
 ## Keluaran (`public/unduh/`)
 
 | Berkas | Isi |
 |---|---|
-| `gempa.csv` | Katalog gabungan, induk Zaliapin/GK, skor, klaster |
+| `gempa.csv` | Katalog gabungan, induk Zaliapin/GK, skor, klaster, kelas tektonik, zona slab, sesar terdekat |
 | `relasi.csv` | Pasangan induk → anak per metode |
 | `klaster.csv` | Ringkasan klaster |
 | `keterkaitan.geojson` | Titik dan garis untuk QGIS/peta web |
@@ -45,7 +64,8 @@ BMKG (TEWS) ──┘   (arsip per tahun)      (≤30 s,   └─► Gardner-Kno
 
 1. Aktifkan **Settings → Pages → Source: GitHub Actions**.
 2. Jalankan workflow **Isi arsip historis USGS** sekali (bawaan sejak 1973).
-3. Workflow **Perbarui data gempa** berjalan otomatis tiap 30 menit.
+3. Jalankan workflow **Ambil geometri tektonik** sekali.
+4. Workflow **Perbarui data gempa** berjalan otomatis tiap 30 menit.
 
 ## Perintah lokal
 
@@ -53,6 +73,7 @@ BMKG (TEWS) ──┘   (arsip per tahun)      (≤30 s,   └─► Gardner-Kno
 pip install -r requirements.txt
 python run.py ambil              # data terbaru USGS + BMKG
 python run.py ambil-historis     # arsip USGS sejak 1973 (bisa diberi rentang: 2004-01-01 2006-01-01)
+python run.py ambil-geometri     # Slab2 + sesar GEM ke data/geometri/
 python run.py analisis           # tulis hasil ke public/unduh/
 python -m unittest               # tes
 ```
@@ -62,4 +83,6 @@ python -m unittest               # tes
 - Zaliapin, I., & Ben-Zion, Y. (2013). Earthquake clusters in southern California I. *JGR Solid Earth* 118, 2847–2864.
 - Gardner, J. K., & Knopoff, L. (1974). Is the sequence of earthquakes in Southern California, with aftershocks removed, Poissonian? *BSSA* 64(5), 1363–1367.
 - van Stiphout, T., Zhuang, J., & Marsan, D. (2012). Seismicity declustering. *CORSSA*.
+- Hayes, G. P., dkk. (2018). Slab2, a comprehensive subduction zone geometry model. *Science* 362, 58–61.
+- Styron, R., & Pagani, M. (2020). The GEM Global Active Faults Database. *Earthquake Spectra* 36(1_suppl), 160–180.
 - Wells, D. L., & Coppersmith, K. J. (1994). New empirical relationships among magnitude, rupture length… *BSSA* 84(4), 974–1002.

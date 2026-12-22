@@ -1,10 +1,31 @@
 {
-  "utama": {"nama": "Indonesia", "lat": [-11.5, 6.5], "lon": [94.5, 141.5]},
+  "utama": {
+    "nama": "Indonesia",
+    "lat": [
+      -11.5,
+      6.5
+    ],
+    "lon": [
+      94.5,
+      141.5
+    ]
+  },
   "konteks": {
     "nama": "Konteks tektonik (Andaman–Myanmar, Filipina, PNG, Solomon, Timor–Australia utara)",
-    "lat": [-25.0, 25.0], "lon": [85.0, 165.0]
+    "lat": [
+      -25.0,
+      25.0
+    ],
+    "lon": [
+      85.0,
+      165.0
+    ]
   },
-  "usgs": {"mag_min": 4.5, "mulai_historis": "1973-01-01", "hari_tumpang": 30},
+  "usgs": {
+    "mag_min": 4.5,
+    "mulai_historis": "1973-01-01",
+    "hari_tumpang": 30
+  },
   "bmkg": {
     "url": [
       "https://data.bmkg.go.id/DataMKG/TEWS/autogempa.json",
@@ -12,5 +33,24 @@
       "https://data.bmkg.go.id/DataMKG/TEWS/gempadirasakan.json"
     ]
   },
-  "gabung": {"detik": 30, "km": 50}
+  "gabung": {
+    "detik": 30,
+    "km": 50
+  },
+  "slab2": {
+    "sciencebase_item": "5aa1b00ee4b0b1c392e86467",
+    "zona": [
+      "sum",
+      "phi",
+      "man",
+      "sul",
+      "cot",
+      "hal",
+      "png",
+      "sol",
+      "ryu",
+      "izu"
+    ],
+    "langkah_derajat": 0.1
+  }
 }

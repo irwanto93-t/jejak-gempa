@@ -2,6 +2,7 @@
 """Perintah jejak-gempa:
   python run.py ambil                          ambil data terbaru USGS + BMKG ke data/
   python run.py ambil-historis [MULAI] [AKHIR] isi arsip USGS (bawaan: sejak 1973)
+  python run.py ambil-geometri                 unduh Slab2 + sesar GEM ke data/geometri/
   python run.py analisis                       hitung keterkaitan, tulis ke public/unduh/
 """
 import sys
@@ -26,6 +27,13 @@ def main(argv):
         h = proses.ambil_historis(CONFIG, DATA, *argv[2:4])
         print(f"Gempa baru di arsip: {h['baru']}")
         return 0
+    if cmd == "ambil-geometri":
+        h = proses.ambil_geometri(CONFIG, DATA)
+        print(f"Slab2 diubah: {', '.join(h['diubah']) or '-'} · tidak ditemukan: {', '.join(h['tidak_ada']) or '-'}")
+        print(f"Segmen sesar GEM: {h.get('sesar_gem', 0)}")
+        for g in h["galat"]:
+            print(f"  ! {g}")
+        return 0 if h["diubah"] or h.get("sesar_gem") else 1
     if cmd == "analisis":
         hasil = proses.analisis(CONFIG, DATA)
         berkas = proses.tulis_hasil(hasil, PUBLIK / "unduh")

@@ -1,0 +1,31 @@
+name: Ambil geometri tektonik
+
+# Dijalankan manual: unduh Slab2 (USGS ScienceBase) dan sesar aktif GEM, ubah ke data/geometri/.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: perbarui-gempa
+  cancel-in-progress: false
+
+jobs:
+  geometri:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python run.py ambil-geometri
+      - name: Simpan geometri
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/geometri/slab2 data/geometri/sesar_*.geojson
+          git diff --cached --quiet || git commit -m "data: geometri tektonik (Slab2, sesar)"
+          git pull --rebase -X theirs origin main && git push
