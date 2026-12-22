@@ -74,24 +74,39 @@ def ambil_mekanisme(config: Path, data: Path, batas: int | None = None) -> dict:
     calon.sort(key=lambda e: -e["t"])  # terbaru dulu
     if batas:
         calon = calon[:batas]
-    galat = 0
+    galat, contoh = 0, []
 
     def satu(e):
-        try:
-            return e["id"], usgs.parse_mekanisme(ambil_url(usgs.url_detail(e["id"].split(":", 1)[1]), 60)), None
-        except Exception as x:
-            return e["id"], None, f"{type(x).__name__}: {x}"[:200]
+        import time
+        import urllib.error
+        url = usgs.url_detail(e["id"].split(":", 1)[1])
+        for coba in range(5):
+            try:
+                return e["id"], usgs.parse_mekanisme(ambil_url(url, 60)), None
+            except urllib.error.HTTPError as x:
+                if x.code in (404, 409):  # gempa dihapus/digabung di ComCat: catat sebagai tanpa mekanisme
+                    return e["id"], None, None
+                pesan = f"HTTP {x.code}"
+                if x.code not in (429, 500, 502, 503, 504):
+                    break
+            except Exception as x:
+                pesan = f"{type(x).__name__}: {x}"[:200]
+            time.sleep(2 ** coba)
+        return e["id"], None, pesan
 
-    with ThreadPoolExecutor(max_workers=4) as ex:
+    with ThreadPoolExecutor(max_workers=2) as ex:
         for k, (i, mek, g) in enumerate(ex.map(satu, calon)):
             if g:
                 galat += 1
+                if len(contoh) < 5:
+                    contoh.append(f"{i}: {g}")
                 continue
             arsip[i] = mek  # None = sudah dicek, tidak ada mekanisme
             if k % 200 == 199:
                 tulis_json(path, arsip, rapat=True)
     tulis_json(path, arsip, rapat=True)
-    return {"dicek": len(calon) - galat, "ada": sum(1 for v in arsip.values() if v), "galat": galat}
+    return {"dicek": len(calon) - galat, "ada": sum(1 for v in arsip.values() if v), "galat": galat,
+            "contoh_galat": contoh}
 
 
 def ambil_geometri(config: Path, data: Path) -> dict:

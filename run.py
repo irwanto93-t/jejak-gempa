@@ -33,6 +33,8 @@ def main(argv):
     if cmd == "ambil-mekanisme":
         h = proses.ambil_mekanisme(CONFIG, DATA, int(argv[2]) if len(argv) > 2 else None)
         print(f"Dicek: {h['dicek']} · punya mekanisme (total arsip): {h['ada']} · galat: {h['galat']}")
+        for g in h["contoh_galat"]:
+            print(f"  ! {g}")
         return 0
     if cmd == "ambil-geometri":
         h = proses.ambil_geometri(CONFIG, DATA)
