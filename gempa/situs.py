@@ -428,7 +428,9 @@ Dua gempa M&ge;{angka(par['struktur']['mag_min_relasi'])} di struktur yang sama 
 (hingga {par['coulomb']['selang_maks_tahun']} tahun). Dislokasi segitiga di setengah-ruang elastis (Nikkhoo &amp; Walter 2015),
 modulus geser 30 GPa, rasio Poisson 0,25, gesekan efektif {angka(par['coulomb']['gesekan_efektif'])}. Ukuran rupture: Strasser dkk. (2010) untuk antarmuka, Wells &amp; Coppersmith (1994) untuk lainnya; slip seragam.
 Kelas <i>naik</i>/<i>turun</i> hanya diberikan jika semua kombinasi bidang nodal sepakat dan |ΔCFS| &ge; {angka(par['coulomb']['ambang_bar'])} bar; selain itu <i>campuran</i>.
-Penerima tanpa mekanisme diasumsikan bermekanisme sama dengan sumber. Keterbatasan: slip seragam (bukan model slip terbalik), tanpa efek poroelastik dan pasca-gempa.</p>
+Penerima tanpa mekanisme diasumsikan bermekanisme sama dengan sumber. Arah perambatan rupture tidak diketahui dari mekanisme fokus saja; untuk rupture &ge; {par['coulomb']['L_min_ambigu_km']} km bidang dihitung di tiga posisi (bilateral, dan unilateral ke kedua arah strike) dan hasilnya harus sepakat.
+Contoh: gempa Aceh 2004 merambat sekitar 1.300 km ke utara dari episenternya. Model ini hanya memberi ΔCFS positif di lokasi gempa Nias 2005 bila rupturenya merambat ke utara, sehingga pasangan itu digolongkan <i>campuran</i>. Studi dengan model slip terbalik (McCloskey dkk. 2005) menemukan kenaikan tegangan.
+Keterbatasan: slip seragam (bukan model slip terbalik), tanpa efek poroelastik dan pasca-gempa.</p>
 
 <h2>5. ETAS</h2>
 <p>Model Epidemic-Type Aftershock Sequence ruang-waktu (Ogata 1998; Zhuang dkk. 2002), dilatih mingguan dengan kemungkinan maksimum pada
@@ -448,6 +450,7 @@ dan r &le; {par['etas']['r_maks_km']} km; efek tepi wilayah diabaikan.</p>
 <ul class="kecil">
 <li>Gardner, J. K., &amp; Knopoff, L. (1974). BSSA 64(5), 1363–1367.</li>
 <li>Hayes, G. P., dkk. (2018). Slab2, a comprehensive subduction zone geometry model. Science 362, 58–61.</li>
+<li>McCloskey, J., Nalbant, S. S., &amp; Steacy, S. (2005). Earthquake risk from co-seismic stress. Nature 434, 291.</li>
 <li>King, G. C. P., Stein, R. S., &amp; Lin, J. (1994). Static stress changes and the triggering of earthquakes. BSSA 84(3), 935–953.</li>
 <li>Nikkhoo, M., &amp; Walter, T. R. (2015). Triangular dislocation: an analytical, artefact-free solution. GJI 201(2), 1119–1141.</li>
 <li>Ogata, Y. (1998). Space-time point-process models for earthquake occurrences. AISM 50, 379–402.</li>

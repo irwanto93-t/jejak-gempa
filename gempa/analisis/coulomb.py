@@ -12,6 +12,9 @@ Dislokasi dihitung dengan solusi segitiga di setengah-ruang elastis homogen
 Bidang nodal mana yang sebenarnya pecah tidak selalu diketahui. Untuk sumber antarmuka dipakai
 bidang yang lebih landai; untuk lainnya kedua bidang dihitung. Penerima yang punya mekanisme
 dihitung untuk kedua bidang nodalnya; yang tidak punya diasumsikan bermekanisme sama dengan sumber.
+Arah perambatan rupture juga tidak diketahui (hiposenter bisa di tengah atau di ujung bidang; mis. gempa
+Aceh 2004 merambat ±1.300 km ke utara dari episenternya). Untuk rupture ≥ L_min_ambigu_km bidang dihitung
+di tiga posisi: berpusat di hiposenter, dan bergeser L/2 searah / berlawanan strike.
 Kelas "naik"/"turun" hanya diberikan bila semua kombinasi bertanda sama dan melewati ambang.
 
 Rujukan: King, Stein & Lin (1994) BSSA 84; Stein (1999) Nature 402; Toda dkk. (2005) JGR 110.
@@ -48,10 +51,13 @@ def ukuran_rupture(m: float, antarmuka: bool) -> tuple[float, float]:
     return 10 ** (-2.44 + 0.59 * m), 10 ** (-1.01 + 0.32 * m)  # Wells & Coppersmith (1994), semua jenis
 
 
-def segitiga_sumber(kedalaman: float, strike, dip, L, W):
-    """Dua segitiga (km, z negatif ke bawah) berpusat di (0,0,-kedalaman)."""
+def segitiga_sumber(kedalaman: float, strike, dip, L, W, geser: float = 0.0):
+    """Dua segitiga (km, z negatif ke bawah) berpusat di (0,0,-kedalaman), digeser `geser`·L/2 searah strike.
+
+    geser = 0: rupture bilateral (hiposenter di tengah); +1/−1: rupture unilateral searah/berlawanan strike
+    (hiposenter di ujung bidang)."""
     s, turun, n, _ = vektor_bidang(strike, dip, 0)
-    pusat = np.array([0.0, 0.0, -kedalaman])
+    pusat = np.array([0.0, 0.0, -kedalaman]) + s * geser * L / 2
     atas = pusat - turun * W / 2
     if atas[2] > -0.5 and turun[2] < -1e-6:  # jangan menembus permukaan: geser ke bawah sepanjang dip
         pusat = pusat + turun * ((-0.5 - atas[2]) / turun[2])
@@ -139,8 +145,10 @@ def jalankan(katalog: list[dict], info: list[dict], mekanisme: dict, par: dict) 
         m0 = 10 ** (1.5 * e["mag"] + 9.1)
         slip_km = m0 / (MU_MPA * 1e6 * L * W * 1e6) / 1000
         nilai = []  # per kombinasi: array ΔCFS (MPa) untuk semua penerima
-        for b in bidang:
-            tris, n = segitiga_sumber(kedalaman, b[0], b[1], L, W)
+        # Arah perambatan rupture tidak diketahui: untuk rupture panjang hitung tiga posisi bidang.
+        posisi = (0.0, 1.0, -1.0) if L >= par["L_min_ambigu_km"] else (0.0,)
+        for b, geser in ((b, g) for b in bidang for g in posisi):
+            tris, n = segitiga_sumber(kedalaman, b[0], b[1], L, W, geser)
             koef = _koefisien_slip(tris, n, vektor_bidang(*b)[3] * slip_km)
             sig = tegangan(obs, tris, koef)
             for k, jj in enumerate(j):

@@ -50,6 +50,12 @@ class TesCoulomb(unittest.TestCase):
         tris, _ = C.segitiga_sumber(5.0, 0, 20, L, W)
         self.assertLessEqual(tris[..., 2].max(), -0.5 + 1e-9)
 
+    def test_geser_arah_rupture(self):
+        L, W = C.ukuran_rupture(8.5, True)
+        t0, _ = C.segitiga_sumber(30, 0, 15, L, W, 0)
+        t1, _ = C.segitiga_sumber(30, 0, 15, L, W, 1)
+        self.assertAlmostEqual(t1.mean(axis=(0, 1))[1] - t0.mean(axis=(0, 1))[1], L / 2, places=6)  # strike = utara
+
     def test_jalankan(self):
         par = json.loads((AKAR / "config" / "analisis.json").read_text())["coulomb"]
         hari = 86400
