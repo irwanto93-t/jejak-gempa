@@ -14,7 +14,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: perbarui-gempa
+  group: manual-gempa
   cancel-in-progress: false
 
 jobs:
