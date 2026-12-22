@@ -20,7 +20,7 @@ concurrency:
 jobs:
   perbarui:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 50
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -35,7 +35,9 @@ jobs:
         run: python -m unittest
       - name: Ambil data USGS + BMKG
         run: python run.py ambil
-      - name: Analisis keterkaitan
+      - name: Mekanisme fokus gempa baru (M>=5.5)
+        run: python run.py ambil-mekanisme 100
+      - name: Analisis keterkaitan dan bangun situs
         run: python run.py analisis
       - name: Simpan arsip data
         run: |
@@ -46,8 +48,6 @@ jobs:
             git commit -m "data: pembaruan otomatis"
             git pull --rebase -X theirs origin main && git push
           fi
-      - name: Halaman unduhan
-        run: cp static/index.html public/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

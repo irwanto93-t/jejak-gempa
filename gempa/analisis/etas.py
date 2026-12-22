@@ -20,7 +20,7 @@ from ..util import jarak_km
 
 NAMA = ["mu", "A", "alpha", "c", "p", "D", "q", "gamma"]
 AWAL = [None, 0.2, 1.5, 0.01, 1.1, 5.0, 1.7, 1.0]
-BATAS = [(1e-4, 1e4), (1e-4, 10), (0.05, 4), (1e-5, 5), (1.001, 3), (0.3, 100), (1.001, 5), (0.01, 4)]
+BATAS = [(1e-4, 1e4), (1e-4, 10), (0.05, 4), (1e-5, 5), (0.5, 3), (0.3, 100), (1.001, 5), (0.01, 4)]
 
 
 def pasangan(t_hari, lat, lon, anak_idx, t_maks, r_maks):
@@ -72,7 +72,8 @@ def neg_log_likelihood(th, d) -> float:
     """−log L. d: I, DT, R2, Jt (posisi anak di target), u_target, m (katalog penuh),
     t_int/m_int (gempa yang menyumbang integral), mc, T0, T1, t_maks."""
     mu, A, alpha, c, p, D, q, gamma = th
-    if not (1 < p < 3 and 1 < q < 5):
+    # p < 1 sah karena kernel waktu dipotong dan dinormalisasi di t_maks; p = 1 tepat dihindari (bentuk 0/0).
+    if not (0.5 < p < 3 and abs(p - 1) > 1e-6 and 1 < q < 5):
         return 1e12
     trig = suku_picu(th, d["m"][d["I"]], d["DT"], d["R2"], d["mc"], d["t_maks"], d["r_maks"])
     lam = mu * d["u_target"] + np.bincount(d["Jt"], weights=trig, minlength=len(d["u_target"]))

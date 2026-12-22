@@ -1,29 +1,26 @@
 {
- "andal": false,
- "alasan_tidak_andal": [
-  "parameter di batas: p, gamma",
-  "rasio percabangan 1.08 ≥ 1 (superkritis)"
- ],
+ "andal": true,
+ "alasan_tidak_andal": [],
  "parameter": {
-  "mu": 0.007457176762215416,
-  "A": 0.750754611141352,
-  "alpha": 0.9672473265623667,
-  "c": 0.03996976616036589,
-  "p": 1.001,
-  "D": 8.837709333078893,
-  "q": 1.1953833454774858,
-  "gamma": 0.010000000000000004
+  "mu": 3.0473842453196918,
+  "A": 0.2588451512581185,
+  "alpha": 1.3635144287774845,
+  "c": 0.004680823342473467,
+  "p": 0.9796037570386767,
+  "D": 11.904398970933055,
+  "q": 2.245258068161827,
+  "gamma": 0.5334026581015842
  },
- "log_likelihood": -34363.75888877751,
+ "log_likelihood": -571020.461760535,
  "konvergen": true,
  "pesan": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
- "n_pelatihan": 2650,
- "n_pasangan": 431691,
+ "n_pelatihan": 44055,
+ "n_pasangan": 8076317,
  "jendela": [
   1166720202.307,
   1797872202.307
  ],
- "rasio_cabang_perkiraan": 1.0830171918145108,
+ "rasio_cabang_perkiraan": 0.494357460593067,
  "pengaturan": {
   "tahun_pelatihan": 20,
   "n_min": 500,
@@ -34,5 +31,5 @@
   "rho_min": 0.1,
   "mag_lengkap": 4.5
  },
- "dilatih": "2026-12-22T03:35:56Z"
+ "dilatih": "2026-12-22T03:51:47Z"
 }
