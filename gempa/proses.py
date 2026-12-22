@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from . import bmkg, geometri, katalog, usgs
-from .analisis import gardner_knopoff, struktur, zaliapin
+from .analisis import coulomb, etas, gardner_knopoff, struktur, zaliapin
 from .util import ambil_url, bulat, di_kotak, iso, muat_json, sekarang, tulis_json
 
 
@@ -63,6 +63,37 @@ def ambil_historis(config: Path, data: Path, mulai: str | None = None, selesai: 
     return {"baru": total}
 
 
+def ambil_mekanisme(config: Path, data: Path, batas: int | None = None) -> dict:
+    """Ambil mekanisme fokus USGS untuk gempa M >= mag_min_mekanisme yang belum punya catatan."""
+    wil, par = _konfig(config)
+    m_min = par["coulomb"]["mag_min_mekanisme"]
+    path = data / "mekanisme" / "usgs.json"
+    arsip = muat_json(path, {})
+    calon = [e for e in katalog.muat(data, "usgs") if e["mag"] >= m_min and e["id"] not in arsip
+             and di_kotak(e["lat"], e["lon"], wil["konteks"])]
+    calon.sort(key=lambda e: -e["t"])  # terbaru dulu
+    if batas:
+        calon = calon[:batas]
+    galat = 0
+
+    def satu(e):
+        try:
+            return e["id"], usgs.parse_mekanisme(ambil_url(usgs.url_detail(e["id"].split(":", 1)[1]), 60)), None
+        except Exception as x:
+            return e["id"], None, f"{type(x).__name__}: {x}"[:200]
+
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        for k, (i, mek, g) in enumerate(ex.map(satu, calon)):
+            if g:
+                galat += 1
+                continue
+            arsip[i] = mek  # None = sudah dicek, tidak ada mekanisme
+            if k % 200 == 199:
+                tulis_json(path, arsip, rapat=True)
+    tulis_json(path, arsip, rapat=True)
+    return {"dicek": len(calon) - galat, "ada": sum(1 for v in arsip.values() if v), "galat": galat}
+
+
 def ambil_geometri(config: Path, data: Path) -> dict:
     """Unduh Slab2 (ScienceBase) dan sesar GEM, ubah ke format ringkas di data/geometri/."""
     wil, _ = _konfig(config)
@@ -81,16 +112,45 @@ def _wilayah(e: dict, wil: dict) -> str:
     return "utama" if di_kotak(e["lat"], e["lon"], wil["utama"]) else "konteks"
 
 
-def analisis(config: Path, data: Path) -> dict:
-    wil, par = _konfig(config)
+def _katalog_analisis(data: Path, wil: dict, par: dict) -> list[dict]:
     g = wil["gabung"]
     semua = katalog.gabung(katalog.muat(data, "usgs"), katalog.muat(data, "bmkg"), g["detik"], g["km"])
     kat = [e for e in semua
            if e["mag"] is not None and e["mag"] >= par["mag_lengkap"] and di_kotak(e["lat"], e["lon"], wil["konteks"])]
     for e in kat:
         e["wilayah"] = _wilayah(e, wil)
+    return kat
 
-    zl = zaliapin.jalankan(kat, par["zaliapin"]) if len(kat) > 1 else {"log_eta0": None, "model_campuran": None, "relasi": []}
+
+def _zaliapin(kat, par):
+    if len(kat) > 1:
+        return zaliapin.jalankan(kat, par["zaliapin"])
+    return {"log_eta0": None, "model_campuran": None, "relasi": []}
+
+
+def _latar(kat, zl):
+    latar = [True] * len(kat)
+    for r in zl["relasi"]:
+        if r["terklaster"]:
+            latar[r["anak"]] = False
+    return latar
+
+
+def latih_etas(config: Path, data: Path) -> dict:
+    """Estimasi parameter ETAS (mingguan) dan simpan ke data/etas.json."""
+    wil, par = _konfig(config)
+    kat = _katalog_analisis(data, wil, par)
+    zl = _zaliapin(kat, par)
+    model = etas.latih(kat, _latar(kat, zl), {**par["etas"], "mag_lengkap": par["mag_lengkap"]})
+    model["dilatih"] = iso(sekarang().timestamp())
+    tulis_json(data / "etas.json", model)
+    return model
+
+
+def analisis(config: Path, data: Path) -> dict:
+    wil, par = _konfig(config)
+    kat = _katalog_analisis(data, wil, par)
+    zl = _zaliapin(kat, par)
     gk = gardner_knopoff.jalankan(kat) if kat else {"relasi": []}
 
     # Fase 2: kelas tektonik dan struktur yang sama (jika data geometri tersedia).
@@ -100,6 +160,17 @@ def analisis(config: Path, data: Path) -> dict:
     sesar = geometri.muat_sesar(folder_geo, ps["kecualikan_jenis_sesar"])
     info = struktur.klasifikasi(kat, slab, sesar, ps) if kat else []
     rs = struktur.relasi_struktur(kat, info, ps) if kat else []
+
+    # Fase 3: perubahan tegangan Coulomb dari sumber M>=6 yang punya mekanisme fokus.
+    mekanisme = {k: v for k, v in muat_json(data / "mekanisme" / "usgs.json", {}).items() if v}
+    rc = coulomb.jalankan(kat, info, mekanisme, par["coulomb"]) if kat and mekanisme else []
+
+    # Fase 4: peluang dipicu menurut ETAS (parameter dari pelatihan mingguan).
+    model_etas = muat_json(data / "etas.json", None)
+    pe = {"p_dipicu": {}, "pasangan": []}
+    if model_etas and model_etas.get("andal") and kat:
+        anak = [j for j, e in enumerate(kat) if e["wilayah"] == "utama"]
+        pe = etas.peluang(kat, _latar(kat, zl), model_etas, anak)
 
     # Pohon klaster dari tautan Zaliapin yang terklaster.
     induk_zl = {r["anak"]: r for r in zl["relasi"]}
@@ -164,6 +235,22 @@ def analisis(config: Path, data: Path) -> dict:
                 "struktur": r["struktur"], "batas_km": bulat(r["batas_km"], 1),
             })
 
+    for r in rc:
+        if relevan(r):
+            relasi.append({
+                "metode": "coulomb", "induk": kat[r["induk"]]["id"], "anak": kat[r["anak"]]["id"],
+                "jarak_km": bulat(r["jarak_km"], 1), "selang_hari": bulat(r["selang_hari"], 3),
+                "dcfs_bar": bulat(r["dcfs_bar"]), "dcfs_min_bar": bulat(r["dcfs_min_bar"]),
+                "dcfs_maks_bar": bulat(r["dcfs_maks_bar"]), "kelas_coulomb": r["kelas_coulomb"],
+                "mekanisme_penerima": r["mekanisme_penerima"],
+            })
+
+    for i, j, rho, dt, r in pe["pasangan"]:
+        relasi.append({
+            "metode": "etas", "induk": kat[i]["id"], "anak": kat[j]["id"],
+            "jarak_km": bulat(r, 1), "selang_hari": bulat(dt, 3), "skor": bulat(rho, 3),
+        })
+
     gk_induk = {r["anak"]: kat[r["induk"]]["id"] for r in gk["relasi"]}
     terlibat = {x for r in relasi for x in (r["induk"], r["anak"])}
     gempa = []
@@ -181,7 +268,10 @@ def analisis(config: Path, data: Path) -> dict:
             "skor_zaliapin": bulat(r["skor"], 3) if r and r["terklaster"] else None,
             "induk_gk": gk_induk.get(j),
             "klaster": id_klaster.get(j),
+            "p_dipicu_etas": bulat(pe["p_dipicu"][j], 3) if j in pe["p_dipicu"] else None,
             **(info[j] if info else {}),
+            "mekanisme": (lambda mk: None if not mk else "/".join(str(round(v)) for v in mk["bidang1"]))(
+                mekanisme.get(e["id"])),
         })
 
     return {
@@ -189,8 +279,13 @@ def analisis(config: Path, data: Path) -> dict:
             "dibuat": iso(sekarang().timestamp()),
             "versi_metode": par["versi"],
             "parameter": par,
-            "wilayah": wil["utama"], "wilayah_konteks": wil["konteks"],
+            "wilayah": wil["utama"], "wilayah_konteks": wil["konteks"], "gabung": wil["gabung"],
             "jumlah_gempa_dianalisis": len(kat),
+            "mekanisme_fokus": len(mekanisme),
+            "etas": None if not model_etas else {k: model_etas[k] for k in
+                                                  ("parameter", "dilatih", "n_pelatihan", "konvergen",
+                                                   "andal", "alasan_tidak_andal",
+                                                   "rasio_cabang_perkiraan", "log_likelihood")},
             "geometri": {"slab2": [s.zona for s in slab], "segmen_sesar": len(sesar.fitur)},
             "log_eta0": bulat(zl["log_eta0"]),
             "model_campuran": zl["model_campuran"],

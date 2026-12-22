@@ -65,3 +65,36 @@ def potongan_tahunan(mulai: datetime, selesai: datetime):
         b = min(datetime(a.year + 1, 1, 1, tzinfo=timezone.utc), selesai)
         yield a, b
         a = b
+
+
+# ---------------------------------------------------------------- mekanisme fokus
+
+def url_detail(id_usgs: str) -> str:
+    return f"{URL}?{urlencode({'eventid': id_usgs, 'format': 'geojson'})}"
+
+
+def _f(p: dict, k: str):
+    try:
+        return float(p[k])
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def parse_mekanisme(isi: bytes) -> dict | None:
+    """Ambil bidang nodal dari produk moment-tensor (utama) atau focal-mechanism (cadangan)."""
+    prop = json.loads(isi).get("properties", {})
+    produk = prop.get("products", {})
+    for jenis in ("moment-tensor", "focal-mechanism"):
+        for p in produk.get(jenis, []):
+            q = p.get("properties", {})
+            b1 = [_f(q, f"nodal-plane-1-{k}") for k in ("strike", "dip", "rake")]
+            b2 = [_f(q, f"nodal-plane-2-{k}") for k in ("strike", "dip", "rake")]
+            if None in b1 or None in b2:
+                continue
+            return {
+                "bidang1": b1, "bidang2": b2,
+                "sumber": f"{jenis}:{p.get('source')}",
+                "m0": _f(q, "scalar-moment"),
+                "kedalaman_centroid": _f(q, "derived-depth"),
+            }
+    return None

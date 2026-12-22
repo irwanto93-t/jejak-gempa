@@ -1,0 +1,38 @@
+{
+ "andal": false,
+ "alasan_tidak_andal": [
+  "parameter di batas: p, gamma",
+  "rasio percabangan 1.08 ≥ 1 (superkritis)"
+ ],
+ "parameter": {
+  "mu": 0.007457176762215416,
+  "A": 0.750754611141352,
+  "alpha": 0.9672473265623667,
+  "c": 0.03996976616036589,
+  "p": 1.001,
+  "D": 8.837709333078893,
+  "q": 1.1953833454774858,
+  "gamma": 0.010000000000000004
+ },
+ "log_likelihood": -34363.75888877751,
+ "konvergen": true,
+ "pesan": "CONVERGENCE: RELATIVE REDUCTION OF F <= FACTR*EPSMCH",
+ "n_pelatihan": 2650,
+ "n_pasangan": 431691,
+ "jendela": [
+  1166720202.307,
+  1797872202.307
+ ],
+ "rasio_cabang_perkiraan": 1.0830171918145108,
+ "pengaturan": {
+  "tahun_pelatihan": 20,
+  "n_min": 500,
+  "t_maks_hari": 365,
+  "r_maks_km": 500,
+  "lebar_kernel_km": 50,
+  "iterasi_maks": 300,
+  "rho_min": 0.1,
+  "mag_lengkap": 4.5
+ },
+ "dilatih": "2026-12-22T03:35:56Z"
+}

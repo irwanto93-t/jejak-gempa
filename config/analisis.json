@@ -1,5 +1,5 @@
 {
-  "versi": "1.1",
+  "versi": "1.3",
   "mag_lengkap": 4.5,
   "zaliapin": {
     "b": 1.0,
@@ -27,5 +27,24 @@
     "mag_min_relasi": 6.0,
     "jarak_tambahan_km": 200,
     "maks_relasi_per_gempa": 10
+  },
+  "coulomb": {
+    "mag_min_mekanisme": 5.5,
+    "mag_min_sumber": 6.0,
+    "ambang_bar": 0.1,
+    "gesekan_efektif": 0.4,
+    "faktor_jangkau": 3,
+    "jangkau_min_km": 100,
+    "jangkau_maks_km": 1500,
+    "selang_maks_tahun": 10
+  },
+  "etas": {
+    "tahun_pelatihan": 20,
+    "n_min": 500,
+    "t_maks_hari": 365,
+    "r_maks_km": 500,
+    "lebar_kernel_km": 50,
+    "iterasi_maks": 300,
+    "rho_min": 0.1
   }
 }
