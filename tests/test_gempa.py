@@ -143,3 +143,23 @@ class TesUjungKeUjung(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TesSitus(unittest.TestCase):
+    def test_bangun_situs(self):
+        from gempa.situs import Situs, tempat
+        self.assertEqual(tempat("12 km SSW of Ambon, Indonesia"), "12 km selatan-barat daya Ambon, Indonesia")
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            katalog.simpan(d / "data", "usgs", katalog_sintetis())
+            hasil = proses.analisis(AKAR / "config", d / "data")
+            n = Situs(hasil, d / "public", AKAR / "static", d / "data").tulis()
+            self.assertGreater(n, 5)
+            for f in ("index.html", "metodologi.html", "unduh.html", "klaster/index.html", "data/indeks.json",
+                      "static/vendor/leaflet/leaflet.js", "static/peta.js"):
+                self.assertTrue((d / "public" / f).exists(), f)
+            besar = max(hasil["klaster"], key=lambda k: k["jumlah"])
+            html = (d / "public" / "klaster" / f"{besar['id']}.html").read_text()
+            self.assertIn("Bukan prediksi gempa", html)
+            self.assertIn("M7,5", html)
+            self.assertIn("susulan", html)

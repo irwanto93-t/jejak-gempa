@@ -237,9 +237,19 @@ Versi metode {escape(str(self.h['meta']['versi_metode']))}.</footer>
             hari = (_dt(sesudah[-1]["waktu"]) - _dt(utama["waktu"])).total_seconds() / 86400
             skor = [e["skor_zaliapin"] for e in sesudah if e.get("skor_zaliapin") is not None]
             p.append(f"Dalam {angka(hari, 0)} hari sesudahnya tercatat {len(sesudah)} gempa M&ge;4,5 yang secara "
-                     f"statistik kemungkinan besar merupakan rangkaian gempa ini (metode Zaliapin"
+                     f"statistik kemungkinan besar merupakan gempa susulan dari gempa ini (metode Zaliapin"
                      + (f", skor rata-rata {angka(sum(skor) / len(skor), 2)} dari 1" if skor else "") + "). "
                      f"Yang terbesar di antaranya {mag(max(e['mag'] for e in sesudah))}.")
+        durasi = (_dt(anggota[-1]["waktu"]) - _dt(anggota[0]["waktu"])).days / 365.25
+        if durasi >= 2:
+            p.append(f"Rangkaian ini panjang (sekitar {angka(durasi, 0)} tahun). Gempa-gempa yang jauh sesudahnya masih "
+                     f"dapat ditelusuri ke gempa ini lewat rantai susulan-dari-susulan; makin jauh waktunya, makin lemah "
+                     f"keterkaitannya. Peningkatan kegempaan setelah gempa sangat besar memang dapat berlangsung bertahun-tahun.")
+        besar = [e for e in anggota if e["id"] != utama["id"] and e["mag"] >= max(7.0, utama["mag"] - 1.5)]
+        if besar:
+            p.append("Gempa besar lain dalam rangkaian ini: " + "; ".join(
+                f"{mag(e['mag'])} {tanggal(e['waktu'], jam=False)} ({escape(tempat(e.get('tempat')))})"
+                for e in sorted(besar, key=lambda e: -e["mag"])[:6]) + ".")
         if sebelum:
             p.append(f"Sebanyak {len(sebelum)} gempa terjadi lebih dulu dalam rangkaian yang sama dan kemungkinan "
                      f"merupakan gempa pendahuluan (foreshock). Status ini hanya bisa dinilai setelah gempa terbesar terjadi.")
@@ -317,6 +327,13 @@ const s=document.getElementById('saring');function f(){{for(const r of document.
 
     def _halaman_klaster(self, k: dict, utama: dict) -> str:
         anggota = sorted(self.anggota[k["id"]], key=lambda e: e["waktu"])
+        catatan_tabel = ""
+        if len(anggota) > 300:
+            semua = len(anggota)
+            anggota = [e for e in anggota if e["mag"] >= 5.5 or e["id"] == utama["id"]]
+            catatan_tabel = (f'<p class="kecil">Klaster ini berisi {semua} gempa; tabel hanya menampilkan {len(anggota)} gempa '
+                             f'M&ge;5,5. Daftar lengkap ada di <a href="../unduh/gempa.csv">gempa.csv</a> (kolom klaster = {escape(k["id"])}).</p>')
+
         def kls(e):
             return ' class="utama"' if e["id"] == utama["id"] else ""
 
@@ -347,6 +364,7 @@ const s=document.getElementById('saring');function f(){{for(const r of document.
 <div id="peta-kecil"></div>
 <section class="narasi">{self.narasi(k)}</section>
 <h2>Gempa dalam klaster</h2>
+{catatan_tabel}
 <table class="tabel"><thead><tr><th>Waktu</th><th>M</th><th>Kedalaman (km)</th><th>Lokasi</th><th>Kelas</th><th>Skor Zaliapin</th><th>Peluang dipicu (ETAS)</th><th>Sumber data</th></tr></thead>
 <tbody>{baris}</tbody></table>
 {"<h2>Keterkaitan dengan gempa di luar klaster</h2><table class='tabel'><thead><tr><th>Gempa</th><th>M</th><th>Lokasi</th><th>Terjadi</th><th>Metode</th><th>Jarak</th></tr></thead><tbody>" + "".join(luar) + "</tbody></table>" if luar else ""}
